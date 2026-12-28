@@ -5,54 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wyrm Mind AI</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
-  #v {
-    position: fixed; top: 50%; left: 50%;
-    /* El vídeo es vertical (9:16). La pantalla de la tele sale en horizontal
-       pero está físicamente girada, así que giramos el vídeo 90° para que
-       ocupe toda la pantalla. */
-    width: 100vh; height: 100vw;
-    object-fit: cover;
-    transform: translate(-50%, -50%) rotate(-90deg);
-  }
-  body.flip #v { transform: translate(-50%, -50%) rotate(90deg); }
-  body.upright #v { width: 100vw; height: 100vh; object-fit: contain; transform: translate(-50%, -50%); }
+  /* El vídeo ya viene girado dentro del archivo (1920x1080) para la tele
+     Hisense en vertical, que no puede girar su imagen. Aquí NO se gira nada:
+     solo se muestra a pantalla completa. */
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  #v { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: fill; background: #000; }
+  body.flip #v { transform: rotate(180deg); }
 </style>
 </head>
 <body>
 <video id="v" src="anuncio.mp4" autoplay muted loop playsinline preload="auto"></video>
 <script>
   var v = document.getElementById('v');
-  var modes = ['', 'flip', 'upright'];
-  var m = 0;
-  try { m = parseInt(localStorage.getItem('rotMode') || '0', 10) || 0; } catch (e) {}
-  document.body.className = modes[m];
+  try { if (localStorage.getItem('flip') === '1') document.body.className = 'flip'; } catch (e) {}
 
   function play() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
   v.addEventListener('ended', function () { v.currentTime = 0; play(); });
-  v.addEventListener('pause', function () { setTimeout(play, 500); });
-  setInterval(function () { if (v.paused) play(); }, 5000);
+  setInterval(function () { if (v.paused) play(); }, 3000);
 
   function fullscreen() {
     var d = document.documentElement;
     var f = d.requestFullscreen || d.webkitRequestFullscreen;
-    if (f && !document.fullscreenElement) { try { f.call(d); } catch (e) {} }
+    if (f && !document.fullscreenElement && !document.webkitFullscreenElement) { try { f.call(d); } catch (e) {} }
   }
-  // Cualquier botón del mando o clic: pantalla completa.
-  // Teclas 0 / R: cambiar el giro (por si sale al revés).
+  // Cualquier botón del mando: pantalla completa. Botón 0: darle la vuelta (si sale boca abajo).
   document.addEventListener('keydown', function (e) {
-    if (e.key === '0' || e.key === 'r' || e.key === 'R') {
-      m = (m + 1) % modes.length;
-      document.body.className = modes[m];
-      try { localStorage.setItem('rotMode', String(m)); } catch (err) {}
+    if (e.key === '0' || e.keyCode === 48 || e.keyCode === 96) {
+      var on = document.body.className !== 'flip';
+      document.body.className = on ? 'flip' : '';
+      try { localStorage.setItem('flip', on ? '1' : '0'); } catch (err) {}
     }
     fullscreen(); play();
   });
   document.addEventListener('click', function () { fullscreen(); play(); });
-
-  // Que la pantalla no se apague mientras está el anuncio
-  async function wake() { try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) {} }
-  wake(); document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
   play();
 </script>
 </body>
